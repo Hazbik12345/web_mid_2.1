@@ -2,136 +2,184 @@
 
 **Course:** PED 379 — Web Programming · **Assignment:** Midterm 2 Project · **Section:** [Section number]
 
-PromptCraft is a student web app that teaches how to write better prompts for AI tools. You paste a weak draft prompt (for example, "explain photosynthesis simply for my biology test"). The app finds the vague keywords and suggests stronger synonyms and related terms from a free dictionary API. Click a suggestion to put it into your prompt.
+PromptCraft is a student web app that teaches how to write better prompts for AI tools. You paste a weak draft prompt (for example, "explain photosynthesis simply for my biology test"). The app sends it to the Google Gemini REST API. Gemini finds the vague words and the topic words and suggests stronger alternatives for each one. Click the suggestions and the app builds an improved prompt that you can copy.
 
 **Target users:** students who use ChatGPT, Claude, Copilot and similar tools for studying and want clearer, more specific answers.
 
-- **Live demo:** [GitHub Pages link — add after deploy]
-- **Repository:** [GitHub repository link]
-- **Design (Canva):** [Canva link or exported design in `assets/images/`]
+- **Repository:** https://github.com/Hazbik12345/web_mid_2.1
+- **Design (Canva):** [add Canva link]
+- **Live demo:** not deployed. A public GitHub Pages copy would show our API key to every visitor (see [Security](#security)), so the app is run locally with Live Server.
 
 ## Features
 
-- **Prompt analysis form.** Labelled textarea, prompt goal select and suggestion-type options (synonyms / related / both).
-- **Client-side validation.** Submission is intercepted with `event.preventDefault()`. The prompt is required, must have at least 3 words and at most 300 characters, and must not contain profanity or junk symbols (`# $ % { } < >`). A goal and a suggestion type must be selected. Custom error and success messages appear on the page, forbidden symbols are highlighted inside the textarea, and a live word counter and rule chips show the state while typing.
-- **Live REST API data.** Keywords are extracted from the prompt, and suggestions are fetched from Datamuse with `fetch()` + `async/await`.
-- **Four visible request states:**
-  - **Loading:** "Analyzing your vocabulary…" and the submit button is disabled.
-  - **Success:** suggestion chips are grouped by keyword.
-  - **Empty:** the API returned `[]` (for example, for `asdasd`), so "No improvements found" with tips.
-  - **Error:** network failure, HTTP error or timeout, caught with `try/catch`, with a Retry button.
-- **Interactive chips.** Clicking a suggestion replaces the keyword in your prompt.
-- **Responsive layout.** Built with Flexbox/Grid and a mobile media query.
+- **Prompt analysis form.** A labelled textarea, a goal select (study / work / creative) and a suggestion type (synonyms / related / both).
+- **Client-side validation.**
+  - Submission is intercepted with `event.preventDefault()`.
+  - The prompt is required, needs at least 3 words, allows at most 300 characters, and must not contain profanity or the symbols `# $ % { } < >`.
+  - A goal and a suggestion type must be chosen.
+  - Error and success messages appear on the page.
+  - Forbidden symbols are highlighted inside the textarea, and a live counter and rule chips show the state while you type.
+  - Invalid data never reaches the API.
+- **Live REST API data.** One `POST` request to Google Gemini with `fetch()` + `async/await`, JSON parsing and `try/catch`.
+- **Five visible states:**
+  - **Idle:** "Your breakdown appears here".
+  - **Loading:** spinner, "Analyzing your vocabulary…", and the submit button is disabled.
+  - **Success:** Prompt X-ray, Prompt strength score, suggestion cards, Improved prompt.
+  - **Empty:** "No improvements found" with tips, for example for `asdasd qwe zxc`.
+  - **Error:** a specific message for a missing key, a rejected key, a missing model, the rate limit, a server error, a timeout, broken JSON or no connection, plus Retry and Edit buttons.
+- **Prompt X-ray.** Vague words are marked pink and topic words blue.
+- **Interactive chips.**
+  - A *vague* chip replaces the word in the improved prompt. Click it again to undo.
+  - A *topic* chip adds the term to "…, covering X and Y."
+  - Each chosen chip adds +10 to the Prompt strength score.
+- **Copy** the improved prompt with the Clipboard API.
+- **Responsive layout.** Flexbox and Grid, with a mobile media query at `max-width: 600px`.
 
 ## Setup
 
-No build step, no dependencies, no API key.
+No build step and no dependencies. You need a free Google Gemini API key.
 
 1. Clone the repository:
    ```bash
-   git clone [repository URL]
-   cd [repository folder]
+   git clone https://github.com/Hazbik12345/web_mid_2.1.git
+   cd web_mid_2.1
    ```
-2. Open `index.html` in a browser, or use the VS Code **Live Server** extension. An internet connection is needed for the API.
-3. To test the error state: open DevTools → Network → set throttling to **Offline**, then submit the form.
+2. Get a key at https://aistudio.google.com/apikey.
+3. Copy `config.example.js` to a new file named **`config.js`** in the same folder. Paste your key between the quotes:
+   ```js
+   window.PROMPTCRAFT_CONFIG = { GEMINI_API_KEY: "your-key-here" };
+   ```
+   `config.js` is listed in `.gitignore`, so it is never committed.
+4. Open `index.html` with the VS Code **Live Server** extension. An internet connection is needed.
+5. Test the states:
+   - a normal English prompt shows **success**;
+   - `asdasd qwe zxc` shows **empty**;
+   - DevTools → Network → **Offline**, then submit, shows **error**;
+   - an empty key in `config.js` shows the **missing key** error.
+
+Without `config.js`, the browser logs one 404 for that file. The page still works and shows the "No API key found" error state.
 
 ## Project structure
 
 ```
-project-root/
-├── index.html      # semantic markup, form, result containers
-├── styles.css      # all styles (Flexbox/Grid, states, media query)
-├── app.js          # validation (section 1) + API integration (section 2)
+web_mid_2.1/
+├── index.html          # semantic markup, form, five state containers
+├── styles.css          # all styles (Flexbox/Grid, states, media query)
+├── app.js              # sections 1–8: validation · section 9: Gemini API
+├── config.example.js   # key template (committed, empty key)
+├── config.js           # your real key (git-ignored, NOT in the repo or the Moodle zip)
 ├── README.md
-├── AGENTS.md       # instructions for AI assistants used in this project
+├── AGENTS.md           # instructions for AI assistants used in this project
 ├── .gitignore
-└── assets/
-    └── images/
+└── assets/images/      # Canva export
 ```
 
 ## How the two parts of `app.js` work together
 
-1. **Section 1 (validation)** handles the form `submit` event, calls `event.preventDefault()` and runs `validatePrompt()`. Invalid data stops here and an error message is shown.
-2. If the data is valid, section 1 dispatches a custom event `prompt:valid` with `{ prompt, goal, mode }`.
-3. **Section 2 (API)** listens for this event and starts the request:
+1. **Validation (sections 1–8)** handles the form `submit` event, calls `event.preventDefault()` and runs `validatePrompt()`. Invalid data stops here and an error message is shown.
+2. If the data is valid, validation dispatches a custom event `prompt:valid` with `{ prompt, goal, mode }`.
+3. **API (section 9)** listens for it:
    ```js
    document.addEventListener("prompt:valid", (event) => {
-     const { prompt, mode } = event.detail;
-     loadSuggestions(prompt, mode);
+     const { prompt, goal, mode } = event.detail;
+     runAnalysis(prompt, goal, mode);
    });
    ```
-   The API code never reads the form directly, so only validated data reaches the API.
-4. When a chip is clicked, the prompt text is replaced and an `input` event is dispatched, so the counter, rule chips and highlighting update:
-   ```js
-   promptInput.value = newText;
-   promptInput.dispatchEvent(new Event("input"));
-   ```
+   The API code never reads the form directly, so only validated data reaches Gemini.
+4. The Clear button dispatches `prompt:cleared`. The API part then cancels any running request with `AbortController` and goes back to the idle state.
+5. Section 9 is wrapped in an IIFE `(() => { … })();`, so its variable names cannot clash with section 1's global names.
 
 ## API information
 
 | | |
 |---|---|
-| **API** | [Datamuse API](https://www.datamuse.com/api/) |
-| **Auth** | None — no API key required |
-| **Endpoints used** | `GET https://api.datamuse.com/words?rel_syn={word}&max=10` (synonyms)<br>`GET https://api.datamuse.com/words?ml={word}&max=10` (related terms, "means like") |
-| **Mode** | `synonyms` → `rel_syn`; `related` → `ml`; `both` → both requests |
-| **Response** | JSON array: `[{ "word": "clarify", "score": 2245 }, …]`; empty array `[]` when nothing is found |
-| **Language** | English vocabulary only, so prompts should be written in English |
-| **Limits** | Free, up to 100,000 requests per day without a key |
+| **API** | [Google Gemini API](https://ai.google.dev/gemini-api/docs), REST |
+| **Endpoint** | `POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent` |
+| **Auth** | API key in the `x-goog-api-key` request header (not in the URL) |
+| **Request body** | `{ "contents": [{ "parts": [{ "text": "<instruction + prompt>" }] }], "generationConfig": { "responseMimeType": "application/json" } }` |
+| **Response** | JSON. The model's answer is a JSON string inside `candidates[0].content.parts[0].text` |
+| **Model's JSON** | `{"baseScore": 35, "keywords": [{"word": "explain", "type": "vague", "suggestions": ["clarify", "describe"]}]}` |
+| **Mode** | `synonyms` → only vague words · `related` → only topic words · `both` → both |
+| **Limits** | Free tier with per-minute and per-day limits. Over the limit, the API returns HTTP 429, which we show as an error |
 
-How the app uses it (`app.js`, section 2):
+If Google retires the model and the API returns 404, change the `GEMINI_MODEL` constant at the top of section 9.
 
-- `extractKeywords()` lowercases the prompt, removes stop words ("for", "my", "the"…) and keeps up to 4 keywords.
-- `fetchWords()` sends one `fetch()` request. It checks `response.ok`, because `fetch` does not throw on 404/500. It parses JSON with `response.json()` and cancels the request after 8 seconds with `AbortController`.
-- `getSuggestionsForKeyword()` runs the requests in parallel with `Promise.all`, merges them, removes duplicates and sorts by score.
-- `loadSuggestions()` is the main function. It shows the loading state, waits for all keywords, then shows success, empty or error. The `try/catch/finally` re-enables the button in every case.
-- `renderSuggestions()` builds the chips with `createElement` and `textContent`, not `innerHTML`, so API data can never inject HTML.
+How the app uses it (`app.js`, section 9):
+
+- `runAnalysis()` is the main function:
+  - if there is no key, it shows the error state without calling `fetch()`;
+  - otherwise it shows loading and starts a 20-second timeout with `AbortController`;
+  - it then shows success, empty or error;
+  - `try/catch/finally` always clears the timer.
+- `requestGemini()` sends the `POST` and checks `response.ok`, because `fetch()` does not throw on 404 or 500. It then parses twice:
+  1. `response.json()` reads the HTTP body;
+  2. `JSON.parse()` reads the model's own JSON text.
+- `toGroups()` does not trust the AI. It keeps only:
+  - words that really appear in the prompt;
+  - the type allowed by the chosen mode;
+  - unique, non-empty suggestions (at most 6);
+  - at most 4 keywords.
+  If nothing is left, the empty state is shown.
+- `messageForStatus()` turns 400/401/403, 404, 429 and 5xx into messages the user can act on. The catch block also handles `AbortError` (timeout), `SyntaxError` (bad JSON) and `TypeError` (no network).
+- `renderXray()`, `renderCards()` and `updateImproved()` build everything with `createElement` and `textContent`, never `innerHTML`. Text from the user or the AI can therefore never inject HTML.
 
 ## Security
 
-- Datamuse needs **no API key**, so there are no secrets in this repository.
-- `.gitignore` excludes `.env` files, in case a keyed API is added later.
-- Before submission we checked the code and the commit history:
-  `git grep -i -E "api[_-]?key|token|secret|password"` and `git log -p | grep -i -E "api[_-]?key|token|secret"`. Neither found anything.
-- User input is never inserted with `innerHTML`; messages and chips use `textContent`.
-- Note: a key placed in front-end JavaScript is visible to anyone in DevTools. A keyed API would need a small server-side proxy.
+- **The real key is never committed.**
+  - It lives only in `config.js`, which is in `.gitignore`.
+  - `config.example.js` is committed with an empty key.
+  - `.env` files are also git-ignored.
+- **Why not `.env`?** A browser cannot read `.env` files. That needs Node.js or a build tool, and the assignment allows neither. A git-ignored JavaScript config file is the standard no-build alternative.
+- **Checks before every push:**
+  ```bash
+  git status                 # config.js must NOT be listed
+  git grep -nE "AIza[0-9A-Za-z_-]{35}"            # a real Google key; must find nothing
+  git log -p | grep -E "AIza[0-9A-Za-z_-]{35}"   # also nothing in the history
+  ```
+- **The Moodle zip is made without `config.js`.**
+- **Known limitation:** any key used by front-end JavaScript can be seen by the person running the page (DevTools → Network). That is why we do not deploy a copy with a key. A production app would send the request through a small server-side proxy that keeps the key secret.
+- User input and API data are inserted with `textContent` only, which protects against XSS.
 
 ## Team and roles
 
 | Member | Student ID | Role | Main files |
 |---|---|---|---|
 | Aibek Bolatbekuly | 240116030 | Canva design, semantic HTML5, responsive CSS3 | `index.html`, `styles.css`, Canva |
-| Kainar Koshentay | 240116032 | Form validation, event handling, UI messages | `app.js` (section 1) |
-| Khamza Ryskul | 240116080 | REST API integration, 4 states, security, README & AGENTS | `app.js` (section 2), `README.md`, `AGENTS.md` |
-
-**Participant 2 — implemented in `app.js` (section 1):**
-
-- form submit interception with `event.preventDefault()` and all listeners via `addEventListener` (no inline handlers);
-- validation: required field, minimum 3 words, maximum 300 characters, forbidden symbols `# $ % { } < >`, profanity filter, required goal and suggestion type;
-- custom error and success messages rendered in the page (`textContent`, `role="alert"` / `role="status"`, `aria-invalid`);
-- live word/character counter, rule chips, and highlighting of forbidden symbols inside the textarea;
-- the `prompt:valid` custom event that passes validated data to the API module.
+| Kainar Koshentay | 240116032 | Form validation, event handling, UI messages | `app.js` (sections 1–8) |
+| Khamza Ryskul | 240116080 | REST API integration, request states, security, documentation | `app.js` (section 9), `config.example.js`, `README.md`, `AGENTS.md` |
 
 ### Individual contributions (see commit history)
 
-- **Aibek Bolatbekuly:** [e.g. "Canva layout desktop + mobile", "index.html structure", "form styles", "mobile media query" — link commits]
-- **Kainar Koshentay:** [e.g. "preventDefault submit handler", "word-count and symbol validation", "custom error messages", "symbol highlight" — link commits]
-- **Khamza Ryskul:** [e.g. "fetchWords with response.ok check", "four-state switching", "chip rendering", "README / AGENTS" — link commits]
+- **Aibek Bolatbekuly:**
+  - Canva layout for desktop and mobile;
+  - semantic page structure in `index.html` (header, nav, main, sections, footer, form with labels, five state containers);
+  - all of `styles.css` (calm neo-brutalist theme, Flexbox/Grid, state styles, the 600px media query).
+- **Kainar Koshentay**, commits `ce2b155`, `96318d4`, `8297a04`, `e87923c`:
+  - `validatePrompt()` with all rules;
+  - the `preventDefault` submit handler;
+  - custom error and success messages with `aria-invalid`, `role="alert"` and `role="status"`;
+  - the live counter, rule chips and the forbidden-symbol highlight overlay;
+  - Ctrl+Enter to submit;
+  - the `prompt:valid` and `prompt:cleared` events.
+- **Khamza Ryskul**, commits `0874418`, `fe58a2f`, `18bbcf2`, `01f337c`, plus the Gemini commit:
+  - the first API version (Datamuse);
+  - its replacement with the Google Gemini integration in section 9: `fetch`, the `response.ok` check, the two parse steps, timeout, error messages, the five-state switching, X-ray, chips, improved prompt, Copy, Retry and Edit;
+  - key handling (`config.example.js`, `.gitignore`);
+  - README and AGENTS.
 
 All members tested the app and prepared for the defense together.
 
 ## AI assistance disclosure
 
-We used AI assistants during this project. Everything they produced was reviewed, tested and edited by us, and every member can explain and modify each part of the code.
+We used AI assistants during this project. Everything they produced was reviewed, tested and edited by us. Every member can explain and modify each part of the code.
 
 | Area | AI tool | What the AI did | What we did ourselves |
 |---|---|---|---|
 | Planning | Claude (Anthropic) | Suggested the split of tasks between three members and a requirements checklist | Chose the project idea, agreed on roles, adjusted the plan |
-| Design | Claude (Anthropic) | Generated several design concepts and mockups (desktop, mobile, form/API states) that we used as reference | Chose the final direction, asked for changes (colors, fonts, language), recreated the design in Canva |
-| Coding — validation (`app.js` section 1) | Claude (Anthropic) | Drafted `validatePrompt()`, error/success rendering, counter, rule chips, the symbol-highlight overlay, and a test `index.html` / `styles.css` | Kainar Koshentay read and understood every function, tested all cases in the browser (short prompt, empty, symbols, profanity, 300+ characters, no goal, valid prompt, Clear), adjusted [what you changed] |
-| Coding — API section (`app.js` section 2) | Claude (Anthropic) | Drafted the fetch / async-await / try-catch logic, the four-state switching and the chip rendering, with comments | Read and understood every line, tested all four states (including Offline mode), connected it to our HTML and validation |
-| Coding — other files | [GitHub Copilot / Claude / none] | [describe, e.g. "autocompleted CSS properties"] | [describe] |
-| Documentation | Claude (Anthropic) | Drafted the structure of README.md and AGENTS.md | Filled in our names, roles, links and checked every statement |
-| Debugging | [tool] | [describe] | [describe] |
+| Design | Claude (Anthropic) | Generated several design concepts and mockups (desktop, mobile, form and API states) that we used as reference | Chose the final direction, asked for changes (colors, fonts, language), recreated the design in Canva |
+| Coding — validation (`app.js` sections 1–8) | Claude (Anthropic) | Drafted `validatePrompt()`, error and success rendering, the counter, the rule chips, the symbol-highlight overlay, and a test `index.html` / `styles.css` | Kainar Koshentay read and understood every function and tested all cases in the browser: short prompt, empty, symbols, profanity, 300+ characters, no goal, valid prompt, Clear |
+| Coding — API (`app.js` section 9) | Claude (claude.ai and Claude Code in VS Code) | Drafted the first Datamuse version, then the Gemini version: request, error handling, state switching, chip logic, and an automated test with a simulated browser and fake API answers for every state | Khamza Ryskul chose Gemini, created the key, read and understood every function, tested every state in Live Server with the real key (success, empty, Offline, missing key, Retry, Clear, Edit, Copy) |
+| Project check | Claude Code (VS Code) | Checked the project against the assignment requirements; renamed `index-2.html` / `styles-2.css`; added the `config.js` key setup; updated the page wording and the missing textarea error style | Reviewed every change before committing |
+| Documentation | Claude (Anthropic) | Drafted the structure and text of README.md and AGENTS.md | Filled in our names, roles and links, and checked every statement |
 
 The instructions we gave to AI tools are recorded in [AGENTS.md](AGENTS.md).

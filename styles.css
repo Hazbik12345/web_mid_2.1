@@ -58,6 +58,9 @@ main { max-width: 880px; margin: 0 auto; padding: 0 16px; }
 #prompt-highlight mark { background: var(--red-soft); outline: 1.5px solid var(--red); border-radius: 4px; color: transparent; }
 #prompt-input { position: relative; display: block; background: transparent; color: var(--ink); resize: vertical; outline: none; }
 .prompt-field:focus-within { border-bottom-color: var(--blue); }
+/* the textarea is transparent (the highlight layer sits behind it), so the state is shown on its wrapper */
+.prompt-field:has(#prompt-input.is-invalid) { border-bottom: 2px solid var(--red); }
+.prompt-field:has(#prompt-input.is-valid) { border-bottom: 2px solid var(--green); }
 
 .controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
 .control { display: flex; align-items: center; gap: 6px; }

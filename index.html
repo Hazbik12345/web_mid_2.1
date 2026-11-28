@@ -15,6 +15,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Unbounded:wght@700;900&display=swap">
   <link rel="stylesheet" href="styles.css">
+  <!-- config.js holds the Gemini key. It is git-ignored: copy config.example.js to config.js -->
+  <script src="config.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -36,7 +38,7 @@
     <section class="hero">
       <p class="tag">AI literacy trainer</p>
       <h1>Level up <span class="pink">your</span> prompt</h1>
-      <p class="lead">Paste a weak AI prompt. We’ll spot the vague words and suggest stronger synonyms and precise terms.</p>
+      <p class="lead">Paste a weak AI prompt. Gemini spots the vague words and suggest stronger synonyms and precise terms.</p>
     </section>
 
     <div class="ticker" aria-hidden="true">
@@ -50,7 +52,7 @@
       <form id="prompt-form">
         <div class="card-head">
           <label id="form-title" for="prompt-input">Draft prompt *</label>
-          <span>Datamuse is an English dictionary</span>
+          <span>English prompts only · powered by Google Gemini</span>
         </div>
         <div class="card-body">
           <div class="prompt-field">
@@ -106,7 +108,7 @@
       <div id="state-loading" class="state" hidden role="status">
         <span class="spinner" aria-hidden="true"></span>
         <h3>Analyzing your vocabulary…</h3>
-        <p>Asking the dictionary for every keyword.</p>
+        <p>Asking Gemini about every keyword.</p>
       </div>
 
       <div id="state-success" hidden>
@@ -116,7 +118,7 @@
             <p id="xray" class="xray-text"></p>
             <p class="legend"><span class="key key-vague"></span> vague word <span class="key key-topic"></span> topic — be specific</p>
           </div>
-          <div class="score" aria-label="Prompt strength">
+          <div class="score" role="group" aria-label="Prompt strength">
             <span class="small">Prompt strength</span>
             <strong id="strength-score">0</strong>
             <span id="strength-was" class="small"></span>
@@ -134,13 +136,13 @@
 
       <div id="state-empty" class="state" hidden>
         <h3>No improvements found</h3>
-        <p id="empty-text">The dictionary didn’t recognize your words. Try:</p>
+        <p id="empty-text">Gemini found no words to improve. Try:</p>
         <ul class="tips"><li>check for typos</li><li>write in English</li><li>drop the slang</li></ul>
       </div>
 
       <div id="state-error" class="state state-error" hidden role="alert">
-        <h3>Dictionary isn’t responding</h3>
-        <p id="error-text">Couldn’t reach Datamuse. Check your connection — your prompt is saved.</p>
+        <h3>Gemini isn’t responding</h3>
+        <p id="error-text">Couldn’t reach Gemini. Check your connection — your prompt is saved.</p>
         <div class="row">
           <button type="button" id="retry-btn" class="btn btn-light">Retry</button>
           <button type="button" id="edit-btn" class="btn btn-dark">Edit prompt</button>
@@ -152,7 +154,7 @@
       <h2 id="how-title">How it works</h2>
       <ol class="steps">
         <li class="card-plain"><h3>We check the text</h3><p>The form intercepts submit and checks your prompt: at least three words, no profanity, no junk symbols. Errors show instantly.</p></li>
-        <li class="card-plain"><h3>We ask the dictionary</h3><p>For every keyword we asynchronously fetch synonyms and related terms from Datamuse.</p></li>
+        <li class="card-plain"><h3>We ask the AI</h3><p>One asynchronous request to the Google Gemini API finds the weak keywords and returns stronger words for each one as JSON.</p></li>
         <li class="card-plain"><h3>We build the prompt</h3><p>Pick the words you like — the improved prompt assembles itself. Just copy it.</p></li>
       </ol>
     </section>
@@ -160,7 +162,7 @@
 
   <footer class="site-footer">
     <span>© 2026 PromptCraft · PED 379 Web Programming</span>
-    <span>Dictionary: <a href="https://www.datamuse.com/api/">Datamuse API</a></span>
+    <span>Suggestions: <a href="https://ai.google.dev/gemini-api/docs">Google Gemini API</a></span>
   </footer>
 </body>
 </html>
