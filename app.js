@@ -379,11 +379,21 @@ init();
    ========================================================== */
 (() => {
   /* ---------- 9.1 config ---------- */
-  // If Gemini answers 404 "model not found", change only this name.
-  const GEMINI_MODEL = "gemini-3.6-flash";
-  const GEMINI_URL =
-    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
-  const TIMEOUT_MS = 20000;      // give up after 20 s
+  // Gemini models, tried in this order. Free-tier models are often busy
+  // (HTTP 503 "high demand"), so if one is busy, rate-limited (429),
+  // retired (404) or too slow, the next one is tried automatically.
+  // Fast "lite" models go first: for word suggestions they are good enough.
+  const GEMINI_MODELS = [
+    "gemini-3.5-flash-lite",
+    "gemini-flash-lite-latest",
+    "gemini-3.6-flash",
+    "gemini-3-flash-preview"
+  ];
+  const API_BASE = "https://generativelanguage.googleapis.com/v1beta/models/";
+  const ATTEMPT_TIMEOUT_MS = 20000;  // give one model at most 20 s
+  // Problems on Google's side, where another model may still work.
+  // 400/401/403 (bad key) are NOT here: every model would fail the same way.
+  const RETRY_STATUSES = [404, 408, 429, 500, 502, 503, 504];
   const MAX_KEYWORDS = 4;
   const MAX_SUGGESTIONS = 6;
   const POINTS_PER_CHIP = 10;    // each chosen suggestion adds 10 to the score
@@ -404,6 +414,8 @@ init();
   };
   const summaryBadge = document.getElementById("results-summary");
   const submitBtn = document.getElementById("submit-btn");
+  const loadingText = states.loading ? states.loading.querySelector("p") : null;
+  const defaultLoadingText = loadingText ? loadingText.textContent : "";
   const xrayEl = document.getElementById("xray");
   const scoreEl = document.getElementById("strength-score");
   const scoreWasEl = document.getElementById("strength-was");
@@ -462,7 +474,7 @@ init();
       '- type "topic": a subject word (e.g. photosynthesis). ' +
         `Give up to ${MAX_SUGGESTIONS} related subtopics or precise terms the student could add.`,
       modeRule,
-      'Rate how clear and specific the draft is from 0 to 100 as "baseScore".',
+      'Rate how clear and specific the draft is from 0 to 100 as "baseScore". Be strict: a short draft with vague words and no audience, format or detail scores below 50.',
       'If the draft is not meaningful English, return an empty "keywords" array.',
       "Answer with JSON only, in exactly this shape:",
       '{"baseScore": 35, "keywords": [{"word": "explain", "type": "vague", "suggestions": ["clarify", "describe"]}]}',
@@ -477,52 +489,105 @@ init();
       return `Gemini rejected the API key (HTTP ${status}). Check the key in config.js.`;
     }
     if (status === 404) {
-      return `Model "${GEMINI_MODEL}" was not found (HTTP 404). Update GEMINI_MODEL in app.js.`;
+      return "No Gemini model in the list is available (HTTP 404). Update GEMINI_MODELS in app.js.";
+    }
+    if (status === 408) {
+      return `Gemini took longer than ${ATTEMPT_TIMEOUT_MS / 1000} seconds on every model. Press Retry.`;
     }
     if (status === 429) {
       return "Too many requests (HTTP 429) — the free limit was reached. Wait a minute and retry.";
     }
     if (status >= 500) {
-      return `Gemini's server has a problem (HTTP ${status}). Try again in a moment.`;
+      return `All Gemini models are busy right now (HTTP ${status}). Wait a minute and press Retry.`;
     }
     return `Unexpected answer from Gemini (HTTP ${status}).`;
   }
 
+  /** Can another model fix this error? (busy, too slow, retired, broken answer) */
+  function isRetryable(error) {
+    if (error instanceof ApiError) return RETRY_STATUSES.includes(error.status) || error.status === 0;
+    return error instanceof SyntaxError; // broken JSON from the model
+  }
+
+  /** Changes the small text under the spinner, e.g. "trying backup model 2 of 4". */
+  function setLoadingText(text) {
+    if (loadingText) loadingText.textContent = text;
+  }
+
   /**
-   * Sends one POST request and returns the model's answer as an object.
+   * Sends one POST request to ONE model and returns its answer as an object.
    * The key goes in a header, not in the URL, so it does not end up in
    * browser history or server logs.
+   * `signal` is the "cancel everything" signal (Clear button / new request);
+   * `attempt` is a second controller that also stops this model after 20 s.
+   */
+  async function requestModel(model, prompt, goal, mode, signal) {
+    const attempt = new AbortController();
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; attempt.abort(); }, ATTEMPT_TIMEOUT_MS);
+    const cancel = () => attempt.abort();
+    signal.addEventListener("abort", cancel);
+    if (signal.aborted) attempt.abort();
+
+    try {
+      const response = await fetch(`${API_BASE}${model}:generateContent`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey
+        },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: buildInstruction(prompt, goal, mode) }] }],
+          generationConfig: { responseMimeType: "application/json" }
+        }),
+        signal: attempt.signal
+      });
+
+      // fetch() does NOT throw on 404/500 — we must check response.ok ourselves.
+      if (!response.ok) {
+        throw new ApiError(messageForStatus(response.status), response.status);
+      }
+
+      // Parse step 1: the HTTP body is JSON that wraps the model's answer.
+      const data = await response.json();
+      const parts = data?.candidates?.[0]?.content?.parts;
+      const modelText = Array.isArray(parts) ? parts.map((part) => part.text || "").join("") : "";
+      if (modelText.trim() === "") {
+        throw new ApiError("Gemini sent an empty answer. Try again or rephrase the prompt.", 0);
+      }
+
+      // Parse step 2: the model's answer is itself a JSON string.
+      // If it is broken, JSON.parse throws a SyntaxError.
+      return JSON.parse(modelText);
+    } catch (error) {
+      // Our own 20-second timer fired → report it as "408 Request Timeout"
+      if (timedOut) throw new ApiError(messageForStatus(408), 408);
+      throw error;
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", cancel);
+    }
+  }
+
+  /**
+   * Tries the models one by one until one answers.
+   * Stops at once if the user cancelled, or if the error cannot be fixed
+   * by another model (bad key, no internet).
    */
   async function requestGemini(prompt, goal, mode, signal) {
-    const response = await fetch(GEMINI_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey
-      },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: buildInstruction(prompt, goal, mode) }] }],
-        generationConfig: { responseMimeType: "application/json" }
-      }),
-      signal
-    });
+    let lastError = null;
 
-    // fetch() does NOT throw on 404/500 — we must check response.ok ourselves.
-    if (!response.ok) {
-      throw new ApiError(messageForStatus(response.status), response.status);
+    for (let i = 0; i < GEMINI_MODELS.length; i++) {
+      if (i > 0) setLoadingText(`Gemini is busy — trying backup model ${i + 1} of ${GEMINI_MODELS.length}…`);
+      try {
+        return await requestModel(GEMINI_MODELS[i], prompt, goal, mode, signal);
+      } catch (error) {
+        if (signal.aborted || !isRetryable(error)) throw error;
+        console.warn(`PromptCraft: ${GEMINI_MODELS[i]} failed (${error.message}), trying the next model.`);
+        lastError = error;
+      }
     }
-
-    // Parse step 1: the HTTP body is JSON that wraps the model's answer.
-    const data = await response.json();
-    const parts = data?.candidates?.[0]?.content?.parts;
-    const modelText = Array.isArray(parts) ? parts.map((part) => part.text || "").join("") : "";
-    if (modelText.trim() === "") {
-      throw new ApiError("Gemini sent an empty answer. Try again or rephrase the prompt.");
-    }
-
-    // Parse step 2: the model's answer is itself a JSON string.
-    // If it is broken, JSON.parse throws a SyntaxError (handled in runAnalysis).
-    return JSON.parse(modelText);
+    throw lastError; // every model failed — runAnalysis shows the error state
   }
 
   /* ---------- 9.6 checking the model's data ---------- */
@@ -596,8 +661,8 @@ init();
     const controller = new AbortController();
     activeController = controller;
     const requestId = ++requestCounter;
-    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
+    setLoadingText(defaultLoadingText);
     showState("loading");
 
     try {
@@ -623,8 +688,6 @@ init();
 
       if (error instanceof ApiError) {
         errorText.textContent = error.message;
-      } else if (error.name === "AbortError") {
-        errorText.textContent = `Gemini took longer than ${TIMEOUT_MS / 1000} seconds. Press Retry.`;
       } else if (error instanceof SyntaxError) {
         errorText.textContent = "Gemini's answer was not valid JSON. Press Retry.";
       } else if (!navigator.onLine) {
@@ -636,7 +699,6 @@ init();
       console.warn("PromptCraft API error:", error); // handled, for debugging only
       showState("error");
     } finally {
-      clearTimeout(timer);
       if (activeController === controller) activeController = null;
     }
   }

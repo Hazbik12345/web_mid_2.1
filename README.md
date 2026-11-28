@@ -94,24 +94,27 @@ web_mid_2.1/
 | | |
 |---|---|
 | **API** | [Google Gemini API](https://ai.google.dev/gemini-api/docs), REST |
-| **Endpoint** | `POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent` |
+| **Endpoint** | `POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` |
+| **Models** | Tried in order: `gemini-3.5-flash-lite` → `gemini-flash-lite-latest` → `gemini-3.6-flash` → `gemini-3-flash-preview` |
 | **Auth** | API key in the `x-goog-api-key` request header (not in the URL) |
 | **Request body** | `{ "contents": [{ "parts": [{ "text": "<instruction + prompt>" }] }], "generationConfig": { "responseMimeType": "application/json" } }` |
 | **Response** | JSON. The model's answer is a JSON string inside `candidates[0].content.parts[0].text` |
 | **Model's JSON** | `{"baseScore": 35, "keywords": [{"word": "explain", "type": "vague", "suggestions": ["clarify", "describe"]}]}` |
 | **Mode** | `synonyms` → only vague words · `related` → only topic words · `both` → both |
-| **Limits** | Free tier with per-minute and per-day limits. Over the limit, the API returns HTTP 429, which we show as an error |
+| **Limits** | Free tier with per-minute and per-day limits. Over the limit, the API returns HTTP 429 |
 
-If Google retires the model and the API returns 404, change the `GEMINI_MODEL` constant at the top of section 9.
+**Why several models?** On the free tier, Gemini often answers **HTTP 503 "This model is currently experiencing high demand"**. That is a temporary problem on Google's side, not in our code. When we tested on 2026-11-28, most `flash` models returned 503, while `gemini-3.5-flash-lite` answered. So the app tries the models in order. If one is busy (503/500/502/504), rate-limited (429), retired (404), too slow (more than 20 s) or returns broken JSON, the next one is tried automatically, and the loading state says "Gemini is busy — trying backup model 2 of 4…". The error state appears only if every model fails. A bad key (400/401/403) or no internet stops at once, because another model would fail the same way. To change the order or add a model, edit the `GEMINI_MODELS` array at the top of section 9.
+
+The browser DevTools console shows a red "Failed to load resource: 503" line for every model that was busy. That line is the browser logging the network response, not a JavaScript error. Our code handles it and only logs `console.warn`.
 
 How the app uses it (`app.js`, section 9):
 
 - `runAnalysis()` is the main function:
   - if there is no key, it shows the error state without calling `fetch()`;
-  - otherwise it shows loading and starts a 20-second timeout with `AbortController`;
-  - it then shows success, empty or error;
-  - `try/catch/finally` always clears the timer.
-- `requestGemini()` sends the `POST` and checks `response.ok`, because `fetch()` does not throw on 404 or 500. It then parses twice:
+  - otherwise it shows loading, waits for `requestGemini()`, then shows success, empty or error;
+  - an `AbortController` lets the Clear button cancel the running request.
+- `requestGemini()` loops over `GEMINI_MODELS` and calls `requestModel()` for each one until one answers. `isRetryable()` decides whether to try the next model or stop.
+- `requestModel()` sends one `POST` with a 20-second timeout and checks `response.ok`, because `fetch()` does not throw on 404 or 500. It then parses twice:
   1. `response.json()` reads the HTTP body;
   2. `JSON.parse()` reads the model's own JSON text.
 - `toGroups()` does not trust the AI. It keeps only:
@@ -120,7 +123,7 @@ How the app uses it (`app.js`, section 9):
   - unique, non-empty suggestions (at most 6);
   - at most 4 keywords.
   If nothing is left, the empty state is shown.
-- `messageForStatus()` turns 400/401/403, 404, 429 and 5xx into messages the user can act on. The catch block also handles `AbortError` (timeout), `SyntaxError` (bad JSON) and `TypeError` (no network).
+- `messageForStatus()` turns 400/401/403, 404, 408 (our timeout), 429 and 5xx into messages the user can act on. The catch block in `runAnalysis()` also handles `SyntaxError` (bad JSON) and `TypeError` (no network).
 - `renderXray()`, `renderCards()` and `updateImproved()` build everything with `createElement` and `textContent`, never `innerHTML`. Text from the user or the AI can therefore never inject HTML.
 
 ## Security
@@ -133,8 +136,8 @@ How the app uses it (`app.js`, section 9):
 - **Checks before every push:**
   ```bash
   git status                 # config.js must NOT be listed
-  git grep -nE "AIza[0-9A-Za-z_-]{35}"            # a real Google key; must find nothing
-  git log -p | grep -E "AIza[0-9A-Za-z_-]{35}"   # also nothing in the history
+  git grep -nE "AIza[0-9A-Za-z_-]{35}|AQ.[0-9A-Za-z_-]{30,}"            # a real Google key (AIza… or AQ.…); must find nothing
+  git log -p | grep -E "AIza[0-9A-Za-z_-]{35}|AQ.[0-9A-Za-z_-]{30,}"   # also nothing in the history
   ```
 - **The Moodle zip is made without `config.js`.**
 - **Known limitation:** any key used by front-end JavaScript can be seen by the person running the page (DevTools → Network). That is why we do not deploy a copy with a key. A production app would send the request through a small server-side proxy that keeps the key secret.
@@ -163,7 +166,7 @@ How the app uses it (`app.js`, section 9):
   - the `prompt:valid` and `prompt:cleared` events.
 - **Khamza Ryskul**, commits `0874418`, `fe58a2f`, `18bbcf2`, `01f337c`, plus the Gemini commit:
   - the first API version (Datamuse);
-  - its replacement with the Google Gemini integration in section 9: `fetch`, the `response.ok` check, the two parse steps, timeout, error messages, the five-state switching, X-ray, chips, improved prompt, Copy, Retry and Edit;
+  - its replacement with the Google Gemini integration in section 9: `fetch`, the `response.ok` check, the two parse steps, timeout, automatic fallback between models when Gemini is busy (503), error messages, the five-state switching, X-ray, chips, improved prompt, Copy, Retry and Edit;
   - key handling (`config.example.js`, `.gitignore`);
   - README and AGENTS.
 

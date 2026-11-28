@@ -33,7 +33,7 @@ This file tells any AI assistant (GitHub Copilot, Claude, ChatGPT…) how to hel
 - Never put API keys, tokens or passwords in code, comments, commits or examples.
 - The Gemini key lives only in `config.js`, which is git-ignored. `config.example.js` is committed with an empty key. Never print, paste or log a real key, and never ask us to paste it into a chat.
 - Send the key in the `x-goog-api-key` header, never in the URL.
-- Before suggesting a commit, remind us to run `git status` (config.js must not be listed) and `git grep -nE "AIza[0-9A-Za-z_-]{35}"`.
+- Before suggesting a commit, remind us to run `git status` (config.js must not be listed) and `git grep -nE "AIza[0-9A-Za-z_-]{35}|AQ.[0-9A-Za-z_-]{30,}"`.
 - `config.js` must not be included in the Moodle zip. Do not deploy a copy that contains a key.
 - `.env` files are git-ignored and must never be committed. A browser cannot read `.env` without a build tool, so we do not use one.
 
