@@ -76,11 +76,12 @@ document.addEventListener("prompt:valid", (event) => {
 
 | Used by | Element |
 |---|---|
-| Section 1 (validation) | `#prompt-form`, `#prompt-input`, `#prompt-highlight`, `#goal-select`, `#word-counter`, `#clear-btn`, `#form-message` |
+| Section 1 (validation) | `#prompt-form`, `#prompt-input`, `#prompt-highlight`, `#goal-select`, `#word-counter`, `#clear-btn`, `#form-message`, `#submit-btn` |
 | Section 1 (validation) | radio buttons with `name="mode"` and values `synonyms` / `related` / `both` |
 | Section 1 (validation) | rule chips with `data-rule="min-words"`, `data-rule="no-profanity"`, `data-rule="no-symbols"` |
 | Section 2 (API) | `#suggestions`, `#results-summary` |
-| Section 2 (API) | `#state-loading`, `#state-success`, `#state-empty`, `#state-error` |
+| Section 2 (API) | `#state-idle`, `#state-loading`, `#state-success`, `#state-empty`, `#state-error` |
+| Section 2 (API) | `#xray`, `#strength-score`, `#strength-was`, `#improved-prompt`, `#copy-btn`, `#edit-btn`, `#empty-text` |
 | Section 2 (API) | `#error-text`, `#retry-btn` |
 
 **CSS classes set by JavaScript** (Participant 1 must style them): `.is-invalid`, `.is-valid`, `.form-message--error`, `.form-message--success`, `.is-ok`, `.is-bad`, `.is-error`, and the `[hidden]` attribute.
