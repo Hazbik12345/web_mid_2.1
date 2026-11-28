@@ -1,0 +1,166 @@
+<!--
+  Student Names: Aibek Bolatbekuly, Kainar Koshentay, Khamza Ryskul
+  Student IDs: 240116030, 240116032, 240116080
+  Course: PED 379 — Web Programming
+  Section: [Section number]
+  Assignment: Midterm 2 Project
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PromptCraft — AI literacy trainer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Unbounded:wght@700;900&display=swap">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="logo" href="#top">
+      <svg width="28" height="28" viewBox="0 0 28 28" role="img" aria-label="PromptCraft logo: lightning bolt">
+        <rect x="1" y="1" width="26" height="26" rx="8" fill="#e8a3b3" stroke="#232227" stroke-width="2"/>
+        <path d="M15 5 8 15h5l-1 8 7-10h-5z" fill="#232227"/>
+      </svg>
+      PromptCraft
+    </a>
+    <nav aria-label="Main">
+      <a href="#trainer">Trainer</a>
+      <a href="#how">How it works</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <p class="tag">AI literacy trainer</p>
+      <h1>Level up <span class="pink">your</span> prompt</h1>
+      <p class="lead">Paste a weak AI prompt. We’ll spot the vague words and suggest stronger synonyms and precise terms.</p>
+    </section>
+
+    <div class="ticker" aria-hidden="true">
+      <div class="ticker-track">
+        <span>explain → clarify ✦ simply → step by step ✦ write → compose ✦ good → compelling ✦ show → illustrate ✦ make → construct ✦</span>
+        <span>explain → clarify ✦ simply → step by step ✦ write → compose ✦ good → compelling ✦ show → illustrate ✦ make → construct ✦</span>
+      </div>
+    </div>
+
+    <section id="trainer" class="card" aria-labelledby="form-title">
+      <form id="prompt-form">
+        <div class="card-head">
+          <label id="form-title" for="prompt-input">Draft prompt *</label>
+          <span>Datamuse is an English dictionary</span>
+        </div>
+        <div class="card-body">
+          <div class="prompt-field">
+            <div id="prompt-highlight" aria-hidden="true"></div>
+            <textarea id="prompt-input" name="prompt" rows="4"
+                      placeholder="e.g. explain photosynthesis simply for my biology test"
+                      aria-describedby="form-message word-counter"></textarea>
+          </div>
+          <div id="form-message" class="form-message" hidden></div>
+          <div class="controls">
+            <div class="control">
+              <label for="goal-select">Goal</label>
+              <select id="goal-select" name="goal">
+                <option value="">Choose…</option>
+                <option value="study" selected>Study</option>
+                <option value="work">Work</option>
+                <option value="creative">Creative</option>
+              </select>
+            </div>
+            <fieldset class="segmented">
+              <legend>Suggestion type</legend>
+              <input type="radio" id="mode-synonyms" name="mode" value="synonyms">
+              <label for="mode-synonyms">Synonyms</label>
+              <input type="radio" id="mode-related" name="mode" value="related">
+              <label for="mode-related">Related</label>
+              <input type="radio" id="mode-both" name="mode" value="both" checked>
+              <label for="mode-both">Both</label>
+            </fieldset>
+            <span id="word-counter" class="counter" aria-live="polite">0 words · 0/300</span>
+            <button type="button" id="clear-btn" class="btn btn-light">Clear</button>
+            <button type="submit" id="submit-btn" class="btn btn-pink">Level up</button>
+          </div>
+        </div>
+      </form>
+      <ul class="chips" aria-label="Prompt rules">
+        <li class="chip" data-rule="min-words">≥ 3 words</li>
+        <li class="chip" data-rule="no-profanity">no profanity</li>
+        <li class="chip" data-rule="no-symbols">no # $ % { } &lt; &gt;</li>
+      </ul>
+    </section>
+
+    <section id="results" aria-labelledby="results-title">
+      <div class="section-head">
+        <h2 id="results-title">Breakdown</h2>
+        <p id="results-summary" class="badge" hidden></p>
+      </div>
+
+      <div id="state-idle" class="state state-idle">
+        <h3>Your breakdown appears here</h3>
+        <p>Type a prompt and press “Level up”.</p>
+      </div>
+
+      <div id="state-loading" class="state" hidden role="status">
+        <span class="spinner" aria-hidden="true"></span>
+        <h3>Analyzing your vocabulary…</h3>
+        <p>Asking the dictionary for every keyword.</p>
+      </div>
+
+      <div id="state-success" hidden>
+        <div class="xray">
+          <div>
+            <p class="small">Prompt X-ray</p>
+            <p id="xray" class="xray-text"></p>
+            <p class="legend"><span class="key key-vague"></span> vague word <span class="key key-topic"></span> topic — be specific</p>
+          </div>
+          <div class="score" aria-label="Prompt strength">
+            <span class="small">Prompt strength</span>
+            <strong id="strength-score">0</strong>
+            <span id="strength-was" class="small"></span>
+          </div>
+        </div>
+        <div id="suggestions" class="suggestions"></div>
+        <div class="improved">
+          <div class="improved-head">
+            <h3>Improved prompt · click the suggestions</h3>
+            <button type="button" id="copy-btn" class="btn btn-light">Copy</button>
+          </div>
+          <p id="improved-prompt"></p>
+        </div>
+      </div>
+
+      <div id="state-empty" class="state" hidden>
+        <h3>No improvements found</h3>
+        <p id="empty-text">The dictionary didn’t recognize your words. Try:</p>
+        <ul class="tips"><li>check for typos</li><li>write in English</li><li>drop the slang</li></ul>
+      </div>
+
+      <div id="state-error" class="state state-error" hidden role="alert">
+        <h3>Dictionary isn’t responding</h3>
+        <p id="error-text">Couldn’t reach Datamuse. Check your connection — your prompt is saved.</p>
+        <div class="row">
+          <button type="button" id="retry-btn" class="btn btn-light">Retry</button>
+          <button type="button" id="edit-btn" class="btn btn-dark">Edit prompt</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="how" aria-labelledby="how-title">
+      <h2 id="how-title">How it works</h2>
+      <ol class="steps">
+        <li class="card-plain"><h3>We check the text</h3><p>The form intercepts submit and checks your prompt: at least three words, no profanity, no junk symbols. Errors show instantly.</p></li>
+        <li class="card-plain"><h3>We ask the dictionary</h3><p>For every keyword we asynchronously fetch synonyms and related terms from Datamuse.</p></li>
+        <li class="card-plain"><h3>We build the prompt</h3><p>Pick the words you like — the improved prompt assembles itself. Just copy it.</p></li>
+      </ol>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>© 2026 PromptCraft · PED 379 Web Programming</span>
+    <span>Dictionary: <a href="https://www.datamuse.com/api/">Datamuse API</a></span>
+  </footer>
+</body>
+</html>
