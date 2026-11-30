@@ -1,6 +1,6 @@
 # PromptCraft — AI literacy trainer
 
-**Course:** PED 379 — Web Programming · **Assignment:** Midterm 2 Project · **Section:** [Section number]
+**Course:** PED 379 — Web Programming · **Assignment:** Midterm 2 Project · **Section:** 05P
 
 PromptCraft is a student web app that teaches how to write better prompts for AI tools. You paste a weak draft prompt (for example, "explain photosynthesis simply for my biology test"). The app sends it to the Google Gemini REST API. Gemini finds the vague words and the topic words and suggests stronger alternatives for each one. Click the suggestions and the app builds an improved prompt that you can copy.
 
