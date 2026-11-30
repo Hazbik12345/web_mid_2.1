@@ -7,7 +7,7 @@ PromptCraft is a student web app that teaches how to write better prompts for AI
 **Target users:** students who use ChatGPT, Claude, Copilot and similar tools for studying and want clearer, more specific answers.
 
 - **Repository:** https://github.com/Hazbik12345/web_mid_2.1
-- **Design (Canva):** [add Canva link]
+- **Design (Canva):** https://canva.link/avh4v7a4lxtacf4
 - **Live demo:** not deployed. A public GitHub Pages copy would show our API key to every visitor (see [Security](#security)), so the app is run locally with Live Server.
 
 ## Features
