@@ -13,7 +13,7 @@ This file tells any AI assistant (GitHub Copilot, Claude, ChatGPT…) how to hel
 - Use only standard HTML5, CSS3 and vanilla ES6+ JavaScript.
 - No React, Vue, Bootstrap, Tailwind, jQuery or any other framework or library.
 - No npm packages and no build tools.
-- Keep the file structure exactly as is: `index.html`, `styles.css`, `app.js`, `config.example.js`, `README.md`, `AGENTS.md`, `assets/images/`. Do not add extra files to the repository. (`config.js` exists only locally and is git-ignored.)
+- Keep the file structure exactly as is: `index.html`, `styles.css`, `app.js`, `config.example.js`, `README.md`, `AGENTS.md`. Do not add extra files to the repository. (`config.js` exists only locally and is git-ignored.)
 - Put all styles in `styles.css`. No inline `style=""` and no `<style>` blocks in HTML.
 - Use semantic HTML: `<header>`, `<nav>`, `<main>`, `<section>`, `<footer>`. Every form control has a `<label for="…">` that matches its `id`. Every meaningful image has a descriptive `alt`.
 - Lay out with Flexbox or CSS Grid. Keep at least one mobile media query.
@@ -33,7 +33,7 @@ This file tells any AI assistant (GitHub Copilot, Claude, ChatGPT…) how to hel
 - Never put API keys, tokens or passwords in code, comments, commits or examples.
 - The Gemini key lives only in `config.js`, which is git-ignored. `config.example.js` is committed with an empty key. Never print, paste or log a real key, and never ask us to paste it into a chat.
 - Send the key in the `x-goog-api-key` header, never in the URL.
-- Before suggesting a commit, remind us to run `git status` (config.js must not be listed) and `git grep -nE "AIza[0-9A-Za-z_-]{35}|AQ.[0-9A-Za-z_-]{30,}"`.
+- Before suggesting a commit, remind us to run `git status` (config.js must not be listed) and `git grep -nE "AIza[0-9A-Za-z_-]{35}|AQ\.[0-9A-Za-z_-]{30,}"`.
 - `config.js` must not be included in the Moodle zip. Do not deploy a copy that contains a key.
 - `.env` files are git-ignored and must never be committed. A browser cannot read `.env` without a build tool, so we do not use one.
 
@@ -45,7 +45,7 @@ Every source file starts with this header, using the comment syntax of its file 
 Student Names: Aibek Bolatbekuly, Kainar Koshentay, Khamza Ryskul
 Student IDs: 240116030, 240116032, 240116080
 Course: PED 379 — Web Programming
-Section: [Section number]
+Section: 05P
 Assignment: Midterm 2 Project
 ```
 

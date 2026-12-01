@@ -6,8 +6,8 @@ PromptCraft is a student web app that teaches how to write better prompts for AI
 
 **Target users:** students who use ChatGPT, Claude, Copilot and similar tools for studying and want clearer, more specific answers.
 
-- **Repository:** https://github.com/Hazbik12345/web_mid_2.1
-- **Design (Canva):** https://canva.link/avh4v7a4lxtacf4
+- **Repository:** [github.com/Hazbik12345/web_mid_2.1](https://github.com/Hazbik12345/web_mid_2.1)
+- **Design (Canva):** [canva.link/avh4v7a4lxtacf4](https://canva.link/avh4v7a4lxtacf4)
 - **Live demo:** not deployed. A public GitHub Pages copy would show our API key to every visitor (see [Security](#security)), so the app is run locally with Live Server.
 
 ## Features
@@ -20,7 +20,7 @@ PromptCraft is a student web app that teaches how to write better prompts for AI
   - Error and success messages appear on the page.
   - Forbidden symbols are highlighted inside the textarea, and a live counter and rule chips show the state while you type.
   - Invalid data never reaches the API.
-- **Live REST API data.** One `POST` request to Google Gemini with `fetch()` + `async/await`, JSON parsing and `try/catch`.
+- **Live REST API data.** A `POST` request to Google Gemini with `fetch()` + `async/await`, JSON parsing and `try/catch`. If a model is busy, the request is sent again to a backup model.
 - **Five visible states:**
   - **Idle:** "Your breakdown appears here".
   - **Loading:** spinner, "Analyzing your vocabulary…", and the submit button is disabled.
@@ -44,7 +44,7 @@ No build step and no dependencies. You need a free Google Gemini API key.
    git clone https://github.com/Hazbik12345/web_mid_2.1.git
    cd web_mid_2.1
    ```
-2. Get a key at https://aistudio.google.com/apikey.
+2. Get a key at [aistudio.google.com/apikey](https://aistudio.google.com/apikey).
 3. Copy `config.example.js` to a new file named **`config.js`** in the same folder. Paste your key between the quotes:
    ```js
    window.PROMPTCRAFT_CONFIG = { GEMINI_API_KEY: "your-key-here" };
@@ -70,9 +70,10 @@ web_mid_2.1/
 ├── config.js           # your real key (git-ignored, NOT in the repo or the Moodle zip)
 ├── README.md
 ├── AGENTS.md           # instructions for AI assistants used in this project
-├── .gitignore
-└── assets/images/      # Canva export
+└── .gitignore
 ```
+
+The design lives in Canva (link above), so the project has no image files. The logo is an inline SVG in `index.html`.
 
 ## How the two parts of `app.js` work together
 
@@ -135,9 +136,14 @@ How the app uses it (`app.js`, section 9):
 - **Why not `.env`?** A browser cannot read `.env` files. That needs Node.js or a build tool, and the assignment allows neither. A git-ignored JavaScript config file is the standard no-build alternative.
 - **Checks before every push:**
   ```bash
-  git status                 # config.js must NOT be listed
-  git grep -nE "AIza[0-9A-Za-z_-]{35}|AQ.[0-9A-Za-z_-]{30,}"            # a real Google key (AIza… or AQ.…); must find nothing
-  git log -p | grep -E "AIza[0-9A-Za-z_-]{35}|AQ.[0-9A-Za-z_-]{30,}"   # also nothing in the history
+  git status
+  # → config.js must NOT be listed
+
+  git grep -nE "AIza[0-9A-Za-z_-]{35}|AQ\.[0-9A-Za-z_-]{30,}"
+  # → searches the files for a real Google key (AIza… or AQ.…); must find nothing
+
+  git log -p | grep -E "AIza[0-9A-Za-z_-]{35}|AQ\.[0-9A-Za-z_-]{30,}"
+  # → searches the whole commit history; must find nothing
   ```
 - **The Moodle zip is made without `config.js`.**
 - **Known limitation:** any key used by front-end JavaScript can be seen by the person running the page (DevTools → Network). That is why we do not deploy a copy with a key. A production app would send the request through a small server-side proxy that keeps the key secret.
@@ -153,7 +159,7 @@ How the app uses it (`app.js`, section 9):
 
 ### Individual contributions (see commit history)
 
-- **Aibek Bolatbekuly:**
+- **Aibek Bolatbekuly**, commits `039a889`, `59c7c73` (his HTML and CSS were uploaded in commits `6180878` and `9e1138e`):
   - Canva layout for desktop and mobile;
   - semantic page structure in `index.html` (header, nav, main, sections, footer, form with labels, five state containers);
   - all of `styles.css` (calm neo-brutalist theme, Flexbox/Grid, state styles, the 600px media query).
@@ -164,7 +170,7 @@ How the app uses it (`app.js`, section 9):
   - the live counter, rule chips and the forbidden-symbol highlight overlay;
   - Ctrl+Enter to submit;
   - the `prompt:valid` and `prompt:cleared` events.
-- **Khamza Ryskul**, commits `0874418`, `fe58a2f`, `18bbcf2`, `01f337c`, plus the Gemini commit:
+- **Khamza Ryskul**, commits `0874418`, `fe58a2f`, `18bbcf2`, `01f337c`, `56a84d3`, `746af4b`:
   - the first API version (Datamuse);
   - its replacement with the Google Gemini integration in section 9: `fetch`, the `response.ok` check, the two parse steps, timeout, automatic fallback between models when Gemini is busy (503), error messages, the five-state switching, X-ray, chips, improved prompt, Copy, Retry and Edit;
   - key handling (`config.example.js`, `.gitignore`);
